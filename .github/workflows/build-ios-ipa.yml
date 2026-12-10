@@ -1,34 +1,34 @@
-Tên: Build VietNavPro iOS IPA
+name: Build VietNavPro iOS IPA
 
 on:
-  Đẩy lên (Push):
-    Các nhánh: [ main, master ]
+  push:
+    branches: [ main, master ]
   workflow_dispatch:
 
-Quyền hạn:
+permissions:
   contents: write
 
 jobs:
   build-ipa:
     runs-on: macos-15
     steps:
-      - Tên: Checkout source
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - Tên: Unpack Source Archive If Needed
-        Chạy thực thi: |
+      - name: Unpack Source Archive If Needed
+        run: |
           if [ ! -f project.yml ] && [ -f VietNavPro-iOS-Native-IPA-Project.zip ]; then
             unzip -o VietNavPro-iOS-Native-IPA-Project.zip -d .
           fi
 
-      - Tên: Install XcodeGen
-        Chạy thực thi: brew install xcodegen
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - Tên: Generate Xcode Project
-        Chạy thực thi: xcodegen generate
+      - name: Generate Xcode Project
+        run: xcodegen generate
 
-      - Tên: Build Unsigned iOS App
-        Chạy thực thi: |
+      - name: Build Unsigned iOS App
+        run: |
           xcodebuild \
             -project VietNavPro.xcodeproj \
             -scheme VietNavPro \
@@ -39,22 +39,22 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             -derivedDataPath build
 
-      - Tên: Package VietNavPro.ipa
-        Chạy thực thi: |
+      - name: Package VietNavPro.ipa
+        run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/VietNavPro.app Payload/VietNavPro.app
           zip -r -y VietNavPro.ipa Payload
 
-      - Tên: Upload VietNavPro.ipa Artifact
+      - name: Upload VietNavPro.ipa Artifact
         uses: actions/upload-artifact@v4
         with:
-          Tên: VietNavPro-iOS-IPA
+          name: VietNavPro-iOS-IPA
           path: VietNavPro.ipa
 
-      - Tên: Publish Direct Download Release
+      - name: Publish Direct Download Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        Chạy thực thi: |
+        run: |
           TAG="v1.1.${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" VietNavPro.ipa \
             --title "VietNav Pro iOS ($TAG)" \
