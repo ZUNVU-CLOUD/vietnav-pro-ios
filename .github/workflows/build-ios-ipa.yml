@@ -1,0 +1,62 @@
+Tên: Build VietNavPro iOS IPA
+
+on:
+  Đẩy lên (Push):
+    Các nhánh: [ main, master ]
+  workflow_dispatch:
+
+Quyền hạn:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - Tên: Checkout source
+        uses: actions/checkout@v4
+
+      - Tên: Unpack Source Archive If Needed
+        Chạy thực thi: |
+          if [ ! -f project.yml ] && [ -f VietNavPro-iOS-Native-IPA-Project.zip ]; then
+            unzip -o VietNavPro-iOS-Native-IPA-Project.zip -d .
+          fi
+
+      - Tên: Install XcodeGen
+        Chạy thực thi: brew install xcodegen
+
+      - Tên: Generate Xcode Project
+        Chạy thực thi: xcodegen generate
+
+      - Tên: Build Unsigned iOS App
+        Chạy thực thi: |
+          xcodebuild \
+            -project VietNavPro.xcodeproj \
+            -scheme VietNavPro \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build
+
+      - Tên: Package VietNavPro.ipa
+        Chạy thực thi: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/VietNavPro.app Payload/VietNavPro.app
+          zip -r -y VietNavPro.ipa Payload
+
+      - Tên: Upload VietNavPro.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          Tên: VietNavPro-iOS-IPA
+          path: VietNavPro.ipa
+
+      - Tên: Publish Direct Download Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        Chạy thực thi: |
+          TAG="v1.1.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" VietNavPro.ipa \
+            --title "VietNav Pro iOS ($TAG)" \
+            --notes "Tải trực tiếp file VietNavPro.ipa để cài lên iPhone 14 Pro Max bằng Sideloadly hoặc AltStore (miễn phí 0 đồng, không cần máy Mac)." \
+            --latest
